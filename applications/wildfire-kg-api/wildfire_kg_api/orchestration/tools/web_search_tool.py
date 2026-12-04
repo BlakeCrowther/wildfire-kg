@@ -26,7 +26,7 @@ def web_search() -> BaseTool:
     tool = DuckDuckGoSearchResults(
         name="web_search",
         description="A search engine. Useful for when you need to answer questions about current events, general knowledge, or find up-to-date information.",
-        max_results=3,
+        num_results=3,
         # backend="text" # Default, can also be "news", "images", "videos", "maps"
         # output_format="str" # Default is a comma-separated string. "list" or "json" also available.
     )

@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
@@ -21,8 +22,8 @@ def create_lidar_scan_node(**context):
 
     # Log what would be executed
     print("Would execute the following operations:")
-    print(f"# Initialize Neo4j driver")
-    print(f"# driver = GraphDatabase.driver(URI, auth=(USER, PASSWORD))")
+    print("# Initialize Neo4j driver")
+    print("# driver = GraphDatabase.driver(URI, auth=(USER, PASSWORD))")
     print("\n# Would execute this Cypher query:")
     cypher_query = f"""
     CREATE (scan:LidarScan {{
@@ -41,7 +42,7 @@ def create_lidar_scan_node(**context):
         driver.close()
         print("\nSuccessfully created Neo4j node!")
     except Exception as e:
-        print(f"\nError creating Neo4j node: {str(e)}")
+        print(f"\nError creating Neo4j node: {e!s}")
 
     return f"Completed Neo4j operation for scan ID: {scan_id}"
 

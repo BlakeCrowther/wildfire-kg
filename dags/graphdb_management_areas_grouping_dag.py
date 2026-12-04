@@ -1,24 +1,21 @@
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
-from airflow.models import Variable
-from datetime import datetime
-import os
 import time
-from dotenv import load_dotenv
-import pandas as pd
+from datetime import datetime
+
 import numpy as np
+from airflow import DAG
+from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
 
 
 def process_and_create_grouped_areas():
-    from geopy.distance import geodesic
-    import urllib3
-    import requests
-    import json
-    from shapely.geometry import Point, Polygon
-    from shapely import to_wkt
-    from pyproj import Transformer
     from collections import defaultdict
+
+    import requests
+    import requests.adapters
+    import urllib3
+    from pyproj import Transformer
+    from shapely import to_wkt
+    from shapely.geometry import Polygon
 
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -317,7 +314,7 @@ def process_and_create_grouped_areas():
             print("No valid management areas created")
 
     except Exception as e:
-        print(f"Error processing and creating management areas: {str(e)}")
+        print(f"Error processing and creating management areas: {e!s}")
         raise
 
 

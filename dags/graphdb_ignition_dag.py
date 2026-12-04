@@ -1,10 +1,10 @@
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
-from airflow.models import Variable
-from datetime import datetime
-import os
 import time
+from datetime import datetime
+
+from airflow import DAG
+from airflow.models import Variable
+from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
 from dotenv import load_dotenv
 
 # Load .env file
@@ -13,14 +13,14 @@ load_dotenv()
 
 def process_and_load_data():
     # Move imports inside
-    import pandas as pd
-    import requests
-    import urllib3
-    import boto3
-    from botocore.config import Config
-    import io
     import json
-    from rdflib import Graph, Namespace, Literal, URIRef
+
+    import boto3
+    import requests
+    import requests.adapters
+    import urllib3
+    from botocore.config import Config
+    from rdflib import Namespace
 
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -40,7 +40,7 @@ def process_and_load_data():
     print(f"AWS_S3_BUCKET_NAME: {aws_s3_bucket_name}")
 
     # Set up S3 client with retry configuration
-    s3_config = Config(retries=dict(max_attempts=5, mode="adaptive"))
+    s3_config = Config(retries={"max_attempts": 5, "mode": "adaptive"})
 
     s3_client = boto3.client(
         "s3",
@@ -81,7 +81,7 @@ def process_and_load_data():
                 f"GraphDB connection failed with status {test_response.status_code}"
             )
     except Exception as e:
-        print(f"Error connecting to GraphDB: {str(e)}")
+        print(f"Error connecting to GraphDB: {e!s}")
         raise
 
     WIFIRE = Namespace("http://wifire.ucsd.edu/ontology/")
@@ -318,12 +318,12 @@ def process_and_load_data():
                                 except Exception as e:
                                     if attempt == max_retries - 1:
                                         print(
-                                            f"✗ Error uploading batch {i // BATCH_SIZE + 1}: {str(e)}"
+                                            f"✗ Error uploading batch {i // BATCH_SIZE + 1}: {e!s}"
                                         )
                                         failed_uploads += len(batch)
                                     else:
                                         print(
-                                            f"Retry {attempt + 1}/{max_retries} for batch {i // BATCH_SIZE + 1}: {str(e)}"
+                                            f"Retry {attempt + 1}/{max_retries} for batch {i // BATCH_SIZE + 1}: {e!s}"
                                         )
                                         time.sleep(2**attempt)  # Exponential backoff
 
@@ -337,11 +337,11 @@ def process_and_load_data():
                         print(f"- Total features processed: {total_features}")
 
                     except Exception as file_error:
-                        print(f"Error processing file {obj['Key']}: {str(file_error)}")
+                        print(f"Error processing file {obj['Key']}: {file_error!s}")
                         continue
 
     except Exception as e:
-        print(f"Error processing and loading data: {str(e)}")
+        print(f"Error processing and loading data: {e!s}")
         raise
 
 

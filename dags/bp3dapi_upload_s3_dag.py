@@ -1,14 +1,15 @@
-import os
-import requests
 import json
-from datetime import datetime, timedelta, timezone
+import os
 from collections import defaultdict
-import boto3
-from botocore.client import Config
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.models import Variable
+from datetime import datetime, timedelta, timezone
 from typing import Optional
+
+import boto3
+import requests
+from airflow import DAG
+from airflow.models import Variable
+from airflow.operators.python import PythonOperator
+from botocore.client import Config
 
 BASE_URL = "https://burnpro3d.sdsc.edu/api/v1"
 

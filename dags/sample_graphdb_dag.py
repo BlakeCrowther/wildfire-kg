@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
@@ -7,7 +8,7 @@ from airflow.operators.python import PythonOperator
 def create_lidar_scan_triple(**context):
     """Mocks creating a LiDAR scan triple in GraphDB."""
     # Import dependencies after they're installed
-    from rdflib import Graph, Namespace, Literal, URIRef
+    from rdflib import Literal, Namespace, URIRef
 
     # GraphDB connection details (for reference)
     GRAPHDB_URL = "http://graphdb:7200"
@@ -26,9 +27,9 @@ def create_lidar_scan_triple(**context):
 
     # Log what would be added to the graph
     print("Would execute the following operations:")
-    print(f"# Initialize SPARQL store")
-    print(f"# store = SPARQLUpdateStore()")
-    print(f"# store.open((SPARQL_ENDPOINT, UPDATE_ENDPOINT))")
+    print("# Initialize SPARQL store")
+    print("# store = SPARQLUpdateStore()")
+    print("# store.open((SPARQL_ENDPOINT, UPDATE_ENDPOINT))")
     print("\n# Would add these triples:")
     print(f"Triple 1: {scan_uri} hasID {scan_id}")
     print(f"Triple 2: {scan_uri} capturedAt {location_uri}")

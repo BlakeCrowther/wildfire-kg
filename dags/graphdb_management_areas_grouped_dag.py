@@ -1,24 +1,23 @@
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
-from airflow.models import Variable
-from datetime import datetime
-import os
 import time
-from dotenv import load_dotenv
-import pandas as pd
+from datetime import datetime
+
 import numpy as np
+import pandas as pd
+from airflow import DAG
+from airflow.models import Variable
+from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
 
 
 def process_and_create_grouped_areas():
-    from geopy.distance import geodesic
-    import urllib3
-    import requests
-    import json
-    from shapely.geometry import Point, Polygon
-    from shapely import to_wkt
-    from pyproj import Transformer
     from collections import defaultdict
+
+    import requests
+    import requests.adapters
+    import urllib3
+    from pyproj import Transformer
+    from shapely import to_wkt
+    from shapely.geometry import Polygon
 
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -195,10 +194,10 @@ def process_and_create_grouped_areas():
                 error_count += 1
                 if error_count <= 5:  # Only print first 5 errors to avoid flooding logs
                     print(
-                        f"Error processing sensor {result.get('sensor', {}).get('value', 'unknown')}: {str(e)}"
+                        f"Error processing sensor {result.get('sensor', {}).get('value', 'unknown')}: {e!s}"
                     )
 
-        print(f"\nSensor processing complete:")
+        print("\nSensor processing complete:")
         print(f"- Total sensors retrieved: {len(results)}")
         print(f"- Successfully processed: {processed_count}")
         print(f"- Errors encountered: {error_count}")
@@ -421,7 +420,7 @@ def process_and_create_grouped_areas():
             print("No connections found in the specified UTM range and radius.")
 
     except Exception as e:
-        print(f"Error processing and creating management areas: {str(e)}")
+        print(f"Error processing and creating management areas: {e!s}")
         raise
 
 

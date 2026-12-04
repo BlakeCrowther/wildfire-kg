@@ -2,11 +2,11 @@
 Prompt registry - a central place for accessing prompts.
 """
 
-from typing import Dict, Any, Optional
 from pathlib import Path
-import yaml
 
+import yaml
 from langchain.prompts import ChatPromptTemplate, PromptTemplate
+
 from wildfire_kg_api.orchestration.logger import get_logger
 
 # Initialize logger
@@ -26,13 +26,13 @@ class PromptRegistry:
 
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super(PromptRegistry, cls).__new__(cls)
+            cls._instance = super().__new__(cls)
             cls._instance._initialize()
         return cls._instance
 
     def _initialize(self):
         """Initialize the registry by loading prompts from files."""
-        self._prompts: Dict[str, PromptTemplate] = {}
+        self._prompts: dict[str, PromptTemplate] = {}
 
         # Get the absolute path to the prompts directory - this will work whether installed or in development
         self._prompts_dir = Path(__file__).parent.resolve()
@@ -143,7 +143,7 @@ class PromptRegistry:
                 f"Successfully loaded {len(self._prompts)} prompts: {list(self._prompts.keys())}"
             )
 
-    def get(self, name: str) -> Optional[PromptTemplate]:
+    def get(self, name: str) -> PromptTemplate | None:
         """
         Get a prompt by name.
 
@@ -160,7 +160,7 @@ class PromptRegistry:
             )  # Enhanced logging
         return prompt
 
-    def list(self, category: Optional[str] = None) -> Dict[str, PromptTemplate]:
+    def list(self, category: str | None = None) -> dict[str, PromptTemplate]:
         """
         List all available prompts, optionally filtered by category.
 

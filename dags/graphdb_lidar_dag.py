@@ -1,7 +1,8 @@
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
 from datetime import datetime
+
+from airflow import DAG
+from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
 
 dag = DAG(
     "graphdb_lidar_import",
@@ -14,14 +15,15 @@ dag = DAG(
 
 def process_and_load_data():
     # Move all non-Airflow imports inside
+    import glob
+    from datetime import datetime
+
     import laspy
     import numpy as np
     import pandas as pd
     import requests
     import urllib3
-    from rdflib import Graph, Namespace, Literal, URIRef
-    import glob
-    from datetime import datetime
+    from rdflib import Namespace
 
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -78,7 +80,8 @@ def process_and_load_data():
                 print(
                     f"Processing chunk {i + 1}/{len(chunks)} with {len(chunk)} points"
                 )
-                chunk_dict = chunk.to_dict(orient="records")
+                # np.array_split on a DataFrame yields DataFrames; numpy's stubs say ndarray.
+                chunk_dict = chunk.to_dict(orient="records")  # pyright: ignore[reportAttributeAccessIssue]
 
                 for point in chunk_dict:
                     point_id = f"{data_type}_{format(point['x'], '.2f')}_{format(point['y'], '.2f')}"
@@ -134,7 +137,7 @@ def process_and_load_data():
             return True
 
         except Exception as e:
-            print(f"Error processing file {file_path}: {str(e)}")
+            print(f"Error processing file {file_path}: {e!s}")
             return False
 
     # Add connection test
@@ -147,7 +150,7 @@ def process_and_load_data():
         print(f"GraphDB connection test status: {test_response.status_code}")
         print(f"GraphDB response: {test_response.text}")
     except Exception as e:
-        print(f"Error connecting to GraphDB: {str(e)}")
+        print(f"Error connecting to GraphDB: {e!s}")
 
     # Process the files
     aerial_path = "/opt/airflow/dags/data/raw/aerial-lidar/*.laz"

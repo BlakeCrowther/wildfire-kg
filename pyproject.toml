@@ -24,6 +24,41 @@ wildfire-kg-api = { workspace = true }
 [tool.ruff]
 # Notebooks are EDA scratch with committed outputs; reformatting their cells churns the JSON for no gain.
 extend-exclude = ["*.ipynb"]
+# DAGs run in the Airflow image, not this venv; the oldest one deployed (iac/manifests/airflow.yaml) is Python 3.8.
+per-file-target-version = { "dags/**" = "py38" }
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy code that predates linting. What these flag is safe at runtime today: catch-all excepts that log and carry
+# on, unused config reads and RDF namespaces, naive UTC datetimes, logging style, Optional[...] in 3.8 code. Fix them
+# when touching the code.
+"dags/**" = ["BLE001", "F841", "TRY002", "FA100"]
+"applications/wildfire-kg-api/**" = ["BLE001", "DTZ003", "DTZ004", "E722", "F841", "G201"]
+# The lambda runs inside df.apply in the same loop iteration, so it sees the current plot_coord.
+"dags/graphdb_management_areas_grouped_dag.py" = ["B023"]
 
 [tool.pyright]
+include = ["applications/wildfire-kg-api", "dags", "tests"]
+# The API is installed editable through a setuptools import hook, which pyright can't follow.
+extraPaths = ["applications/wildfire-kg-api"]
 typeCheckingMode = "basic"
+
+# Airflow and the DAGs' geo and LiDAR libraries are installed only in the Airflow image (requirements.txt), so their
+# imports stay unresolved here. `a >> b` is Airflow's task-ordering syntax, not an unused expression. The rest of each
+# DAG is still checked, against Python 3.8 (see per-file-target-version above).
+[[tool.pyright.executionEnvironments]]
+root = "dags"
+pythonVersion = "3.8"
+reportMissingImports = "none"
+reportMissingModuleSource = "none"
+reportUnusedExpression = "none"
+
+# Legacy API code leans on LangChain's loose typing (RunnableConfig is a total=False TypedDict, prompt lookups return
+# Optional), which these rules flag at most call sites. Still on: unresolved imports, undefined names, call arity,
+# possibly-unbound.
+[[tool.pyright.executionEnvironments]]
+root = "applications/wildfire-kg-api"
+reportArgumentType = "none"
+reportAttributeAccessIssue = "none"
+reportOptionalMemberAccess = "none"
+reportReturnType = "none"
+reportTypedDictNotRequiredAccess = "none"

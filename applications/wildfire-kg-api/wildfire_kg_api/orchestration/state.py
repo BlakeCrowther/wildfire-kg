@@ -1,24 +1,25 @@
-from typing import Dict, List, Optional, Any, Union
-from pydantic import BaseModel, Field
+from typing import Any
+
 from langchain_core.messages import (
-    HumanMessage,
     AIMessage,
-    SystemMessage,
     FunctionMessage,
+    HumanMessage,
+    SystemMessage,
 )
 from langgraph.graph import StateGraph
+from pydantic import BaseModel, Field
 
 
 class State(BaseModel):
     """State of the conversation."""
 
-    messages: List[Union[HumanMessage, AIMessage, SystemMessage, FunctionMessage]] = (
-        Field(default_factory=list)
+    messages: list[HumanMessage | AIMessage | SystemMessage | FunctionMessage] = Field(
+        default_factory=list
     )
-    user_query: Optional[str] = None
-    response: Optional[str] = None
-    error: Optional[str] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    user_query: str | None = None
+    response: str | None = None
+    error: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ConversationGraph(StateGraph):

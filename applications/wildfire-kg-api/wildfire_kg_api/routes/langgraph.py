@@ -1,11 +1,13 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-from typing import List, Dict, Any, Optional
 import uuid
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
+
 from wildfire_kg_api.orchestration.agent import create_wildfire_react_agent
 from wildfire_kg_api.orchestration.state import State
-from langchain_core.messages import BaseMessage
-from datetime import datetime
 
 router = APIRouter(
     tags=["LangGraph"],
@@ -27,7 +29,7 @@ class ThreadCreateResponse(BaseModel):
     """Response model for thread creation."""
 
     thread_id: str
-    messages: List[Dict[str, Any]]
+    messages: list[dict[str, Any]]
     # kg_results: Optional[Dict[str, Any]] = None
     # rag_results: Optional[Dict[str, Any]] = None
     # weather_results: Optional[Dict[str, Any]] = None
@@ -37,16 +39,16 @@ class RunRequest(BaseModel):
     """Request model for running a thread."""
 
     assistant_id: str
-    input: Dict[str, Any]
+    input: dict[str, Any]
 
 
 class RunResponse(BaseModel):
     """Response model for thread run."""
 
-    messages: List[Dict[str, Any]]
-    kg_results: Optional[Dict[str, Any]] = None
-    rag_results: Optional[Dict[str, Any]] = None
-    weather_results: Optional[Dict[str, Any]] = None
+    messages: list[dict[str, Any]]
+    kg_results: dict[str, Any] | None = None
+    rag_results: dict[str, Any] | None = None
+    weather_results: dict[str, Any] | None = None
 
 
 def serialize_message(msg):

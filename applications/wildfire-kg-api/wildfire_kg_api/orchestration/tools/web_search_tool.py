@@ -2,8 +2,8 @@
 Web Search tool using LangChain's DuckDuckGo Search integration.
 """
 
-from langchain_core.tools import BaseTool
 from langchain_community.tools import DuckDuckGoSearchResults
+from langchain_core.tools import BaseTool
 
 from wildfire_kg_api.orchestration.logger import get_logger
 

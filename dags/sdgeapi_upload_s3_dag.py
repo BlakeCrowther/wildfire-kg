@@ -1,14 +1,15 @@
-import os
-import requests
 import json
-import pandas as pd
-import boto3
-from botocore.client import Config
-from typing import Optional
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.models import Variable
+import os
 from datetime import datetime
+from typing import Optional
+
+import boto3
+import pandas as pd
+import requests
+from airflow import DAG
+from airflow.models import Variable
+from airflow.operators.python import PythonOperator
+from botocore.client import Config
 
 wfs_url = "https://sdge.sdsc.edu/geoserver/wfs?service=wfs&version=1.0.0&request=GetFeature&outputFormat=application/json&typeName=SDGE:intelimon_metrics"
 

@@ -1,12 +1,13 @@
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
-from airflow.models import Variable
-from datetime import datetime
-import os
 import time
-from dotenv import load_dotenv
+from datetime import datetime
+
 import requests
+import requests.adapters
+from airflow import DAG
+from airflow.models import Variable
+from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
+from dotenv import load_dotenv
 
 # Load .env file
 load_dotenv()
@@ -14,12 +15,13 @@ load_dotenv()
 
 def process_and_load_data():
     # Move imports inside
+    import io
+
+    import boto3
     import pandas as pd
     import urllib3
-    import boto3
     from botocore.config import Config
-    import io
-    from rdflib import Graph, Namespace, Literal, URIRef
+    from rdflib import Namespace
 
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -39,7 +41,7 @@ def process_and_load_data():
     print(f"AWS_S3_BUCKET_NAME: {aws_s3_bucket_name}")
 
     # Set up S3 client with retry configuration
-    s3_config = Config(retries=dict(max_attempts=5, mode="adaptive"))
+    s3_config = Config(retries={"max_attempts": 5, "mode": "adaptive"})
 
     s3_client = boto3.client(
         "s3",
@@ -80,7 +82,7 @@ def process_and_load_data():
                 f"GraphDB connection failed with status {test_response.status_code}"
             )
     except Exception as e:
-        print(f"Error connecting to GraphDB: {str(e)}")
+        print(f"Error connecting to GraphDB: {e!s}")
         raise
 
     WIFIRE = Namespace("http://wifire.ucsd.edu/ontology/")
@@ -100,7 +102,7 @@ def process_and_load_data():
             except Exception as e:
                 if attempt == max_retries - 1:
                     raise
-                print(f"Retry {attempt + 1}/{max_retries} for S3 download: {str(e)}")
+                print(f"Retry {attempt + 1}/{max_retries} for S3 download: {e!s}")
                 time.sleep(2**attempt)  # Exponential backoff
 
         # Read CSV directly from S3 response
@@ -161,7 +163,7 @@ def process_and_load_data():
         def establish_temporal_relations(grouped_plots):
             temporal_relations = {}
 
-            for base_name, plots in grouped_plots.items():
+            for plots in grouped_plots.values():
                 # Sort plots by date
                 sorted_plots = sorted(plots, key=lambda x: x["datetime"])
 
@@ -382,7 +384,7 @@ def process_and_load_data():
                     batch_queries.append(update_query)
 
                 except Exception as plot_error:
-                    print(f"✗ Error processing plot {plot_id}: {str(plot_error)}")
+                    print(f"✗ Error processing plot {plot_id}: {plot_error!s}")
                     failed_uploads += 1
                     continue
 
@@ -421,11 +423,11 @@ def process_and_load_data():
                                 time.sleep(2**attempt)  # Exponential backoff
                     except Exception as e:
                         if attempt == max_retries - 1:
-                            print(f"✗ Error uploading batch {batch_idx + 1}: {str(e)}")
+                            print(f"✗ Error uploading batch {batch_idx + 1}: {e!s}")
                             failed_uploads += len(batch_queries)
                         else:
                             print(
-                                f"Retry {attempt + 1}/{max_retries} for batch {batch_idx + 1}: {str(e)}"
+                                f"Retry {attempt + 1}/{max_retries} for batch {batch_idx + 1}: {e!s}"
                             )
                             time.sleep(2**attempt)  # Exponential backoff
 
@@ -433,7 +435,7 @@ def process_and_load_data():
             if batch_idx < total_batches - 1:
                 time.sleep(1)
 
-        print(f"\nUpload summary:")
+        print("\nUpload summary:")
         print(f"- Successfully uploaded: {successful_uploads}")
         print(f"- Failed uploads: {failed_uploads}")
         print(f"- Total plots processed: {successful_uploads + failed_uploads}")
@@ -469,25 +471,20 @@ def process_and_load_data():
                     break
             except Exception as e:
                 if attempt == max_retries - 1:
-                    print(f"Error verifying final count: {str(e)}")
+                    print(f"Error verifying final count: {e!s}")
                 else:
-                    print(
-                        f"Retry {attempt + 1}/{max_retries} for verification: {str(e)}"
-                    )
+                    print(f"Retry {attempt + 1}/{max_retries} for verification: {e!s}")
                     time.sleep(2**attempt)  # Exponential backoff
 
     except Exception as e:
-        print(f"Error processing and loading data: {str(e)}")
+        print(f"Error processing and loading data: {e!s}")
         raise
 
 
 def upload_with_retries(plot_id, data, max_retries=5):
-    import requests
-    import urllib3
-    import boto3
-    import io
-    from rdflib import Graph, Namespace, Literal, URIRef
     import time
+
+    import requests
 
     for attempt in range(max_retries):
         try:
@@ -495,7 +492,7 @@ def upload_with_retries(plot_id, data, max_retries=5):
             return True
         except (requests.exceptions.SSLError, requests.exceptions.ConnectionError) as e:
             if attempt == max_retries - 1:
-                print(f"Final retry failed for {plot_id}: {str(e)}")
+                print(f"Final retry failed for {plot_id}: {e!s}")
                 return False
             time.sleep(2**attempt)  # Exponential backoff
 
@@ -511,7 +508,7 @@ def reverse_geocode(lat, lon, cache=None):
             )
             return cache[key]
     try:
-        url = f"https://nominatim.openstreetmap.org/reverse"
+        url = "https://nominatim.openstreetmap.org/reverse"
         params = {
             "lat": lat,
             "lon": lon,
@@ -543,7 +540,7 @@ def reverse_geocode(lat, lon, cache=None):
             print(f"Reverse geocoding failed for {lat},{lon}: {resp.status_code}")
             return ("", "", "")
     except Exception as e:
-        print(f"Reverse geocoding error for {lat},{lon}: {str(e)}")
+        print(f"Reverse geocoding error for {lat},{lon}: {e!s}")
         return ("", "", "")
 
 

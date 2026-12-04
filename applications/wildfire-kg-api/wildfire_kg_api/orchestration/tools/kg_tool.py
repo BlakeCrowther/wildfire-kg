@@ -2,21 +2,21 @@
 Knowledge Graph tool for ReAct pattern using LangChain's tool decorator.
 """
 
-from typing import Dict, Any
 import os
-from pathlib import Path
-from langchain_core.tools import tool
-from langchain_community.graphs import OntotextGraphDBGraph
-from langchain_community.chains.graph_qa.ontotext_graphdb import OntotextGraphDBQAChain
-from langchain_openai import ChatOpenAI
-from langchain_core.runnables.config import RunnableConfig
+from typing import Any
 
-from wildfire_kg_api.orchestration.prompts import get_prompt
+from langchain_community.chains.graph_qa.ontotext_graphdb import OntotextGraphDBQAChain
+from langchain_community.graphs import OntotextGraphDBGraph
+from langchain_core.runnables.config import RunnableConfig
+from langchain_core.tools import tool
+from langchain_openai import ChatOpenAI
+
 from wildfire_kg_api.orchestration.logger import get_logger
 from wildfire_kg_api.orchestration.models import (
     BEST_MODEL_FALLBACK,
     get_llm_params_for_model,
 )
+from wildfire_kg_api.orchestration.prompts import get_prompt
 
 # Initialize logger
 logger = get_logger("tools.kg")
@@ -136,15 +136,15 @@ def query_knowledge_graph(query: str, config: RunnableConfig) -> str:
         return formatted_response
 
     except Exception as e:
-        logger.error(f"Error querying knowledge graph: {str(e)}", exc_info=True)
-        return f"I encountered an issue while querying the knowledge graph: {str(e)}"
+        logger.error(f"Error querying knowledge graph: {e!s}", exc_info=True)
+        return f"I encountered an issue while querying the knowledge graph: {e!s}"
 
 
 def _format_kg_response(
     answer: str,
     query: str,
-    intermediate_steps: Dict[str, Any],
-    model_name: str = None,
+    intermediate_steps: dict[str, Any],
+    model_name: str | None = None,
     temperature: float = 0.0,
 ) -> str:
     """Format the knowledge graph response in a user-friendly manner."""
@@ -173,7 +173,7 @@ def _format_kg_response(
 
         return response
     except Exception as e:
-        logger.error(f"Error formatting KG response: {str(e)}", exc_info=True)
+        logger.error(f"Error formatting KG response: {e!s}", exc_info=True)
         return answer  # Fall back to just returning the raw answer
 
 
@@ -181,7 +181,7 @@ def _generate_follow_up_questions(
     query: str,
     answer: str,
     context: str,
-    model_name: str = None,
+    model_name: str | None = None,
     temperature: float = 0.0,
 ) -> str:
     """Generate follow-up questions based on the query, answer, and context."""
@@ -233,5 +233,5 @@ def _generate_follow_up_questions(
 
         return follow_up_text
     except Exception as e:
-        logger.error(f"Error generating follow-up questions: {str(e)}", exc_info=True)
+        logger.error(f"Error generating follow-up questions: {e!s}", exc_info=True)
         return ""  # Return empty string if there's an error

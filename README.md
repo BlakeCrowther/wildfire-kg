@@ -38,6 +38,16 @@ chmod +x scripts/*.sh
 source scripts/functions.sh
 ```
 
+### Local checks
+
+Needs [uv](https://docs.astral.sh/uv/); no services or Docker.
+
+```bash
+make bootstrap   # Python 3.11 venv with the API package and dev tools
+make verify      # ruff lint + format check, pyright, pytest
+make format      # fix formatting and import order
+```
+
 ## Running the Application
 The application includes the frontend and backend API.
 

@@ -225,7 +225,8 @@ def _generate_follow_up_questions(
 
         # Get the follow-up questions from the LLM
         response = llm.invoke(prompt)
-        follow_up_text = response.content.strip()
+        # ChatOpenAI text replies carry str content; the list form is for multimodal messages.
+        follow_up_text = response.content.strip()  # pyright: ignore[reportAttributeAccessIssue]
 
         # Clean up the response to ensure it's just the questions
         follow_up_text = follow_up_text.replace("1. ", "• ")

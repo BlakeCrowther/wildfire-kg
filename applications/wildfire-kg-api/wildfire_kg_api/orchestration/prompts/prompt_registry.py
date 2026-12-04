@@ -41,7 +41,9 @@ class PromptRegistry:
         )
         self.refresh()
 
-    def _create_prompt_from_yaml(self, file_path: str) -> PromptTemplate:
+    def _create_prompt_from_yaml(
+        self, file_path: str
+    ) -> PromptTemplate | ChatPromptTemplate | None:
         """Create a prompt template from a YAML file."""
         try:
             logger.debug(f"Loading prompt from file: {file_path}")

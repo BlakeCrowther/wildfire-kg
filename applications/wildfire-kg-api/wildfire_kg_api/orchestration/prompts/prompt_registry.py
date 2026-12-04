@@ -99,13 +99,14 @@ class PromptRegistry:
         # Find all YAML files in the prompts directory and subdirectories
         for file_path in yaml_files:
             try:
-                # Skip hidden files and directories
-                if any(part.startswith(".") for part in file_path.parts):
+                rel_path = file_path.relative_to(prompt_dir)
+
+                # Skip hidden files and directories below the prompts dir only, so a checkout under a dot-directory
+                # (e.g. .claude/worktrees/) still loads its prompts.
+                if any(part.startswith(".") for part in rel_path.parts):
                     logger.debug(f"Skipping hidden file/directory: {file_path}")
                     continue
 
-                # Get the relative path from prompts directory
-                rel_path = file_path.relative_to(prompt_dir)
                 parts = list(rel_path.parts)
 
                 # Skip the file itself to get directory structure

@@ -1,0 +1,29 @@
+[project]
+name = "wildfire-kg"
+version = "0.1.0"
+description = "Wildfire knowledge graph: Airflow ETL DAGs and the LangGraph API"
+requires-python = ">=3.11"
+dependencies = ["wildfire-kg-api"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["applications/wildfire-kg-api"]
+
+[tool.uv.sources]
+wildfire-kg-api = { workspace = true }
+
+[tool.ruff]
+# Notebooks are EDA scratch with committed outputs; reformatting their cells churns the JSON for no gain.
+extend-exclude = ["*.ipynb"]
+
+[tool.pyright]
+typeCheckingMode = "basic"

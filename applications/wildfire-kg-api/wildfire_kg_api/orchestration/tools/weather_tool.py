@@ -146,16 +146,17 @@ def _log_api_call(
 ) -> None:
     """Log API call details and response."""
     sanitized_params = _sanitize_params_for_logging(params)
-    print(f"\n{'='*50}\nAPI Call Details:", flush=True)
+    print(f"\n{'=' * 50}\nAPI Call Details:", flush=True)
     print(f"Endpoint: {base_url}", flush=True)
     print(f"Parameters: {json.dumps(sanitized_params, indent=2)}", flush=True)
     print(f"Status Code: {response.status_code}", flush=True)
     try:
         print(
-            f"Response: {json.dumps(response.json(), indent=2)}\n{'='*50}\n", flush=True
+            f"Response: {json.dumps(response.json(), indent=2)}\n{'=' * 50}\n",
+            flush=True,
         )
     except:
-        print(f"Response: {response.text}\n{'='*50}\n", flush=True)
+        print(f"Response: {response.text}\n{'=' * 50}\n", flush=True)
 
 
 def _call_weather_api(endpoint, params, query_type, city_label):
@@ -251,7 +252,7 @@ def get_weather(query: str) -> str:
     Parameters:
         query: The full user query including location and date
     """
-    logger.info(f"\n{'='*50}\nProcessing weather query: {query}")
+    logger.info(f"\n{'=' * 50}\nProcessing weather query: {query}")
     try:
         today = datetime.utcnow().replace(
             hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc

@@ -22,11 +22,12 @@ router = APIRouter(
 
 # TODO: FIX RUNNING WITH ENV VARIABLES IN DOCKER
 s3_client = boto3.client(
-            "s3",
-            aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-            aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
-            endpoint_url=os.getenv("AWS_S3_ENDPOINT_URL"),
-        )
+    "s3",
+    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+    aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
+    endpoint_url=os.getenv("AWS_S3_ENDPOINT_URL"),
+)
+
 
 class BucketInfo(BaseModel):
     name: str
@@ -216,14 +217,11 @@ async def get_download_url(bucket_name: str, file_key: str = Query(...)):
     try:
         # Generate the presigned URL for downloading
         presigned_url = s3_client.generate_presigned_url(
-            ClientMethod='get_object',
-            Params={
-                'Bucket': bucket_name,
-                'Key': file_key
-            },
-            ExpiresIn=3600  # URL expires in 1 hour
+            ClientMethod="get_object",
+            Params={"Bucket": bucket_name, "Key": file_key},
+            ExpiresIn=3600,  # URL expires in 1 hour
         )
-        
+
         logger.debug(f"Generated download URL for {file_key}")
         return {"download_url": presigned_url}
 

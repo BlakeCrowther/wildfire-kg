@@ -12,6 +12,7 @@ from datetime import datetime
 
 wfs_url = "https://sdge.sdsc.edu/geoserver/wfs?service=wfs&version=1.0.0&request=GetFeature&outputFormat=application/json&typeName=SDGE:intelimon_metrics"
 
+
 def fetch_and_clean_data() -> Optional[str]:
     print(f"Fetching data from: {wfs_url}")
     response = requests.get(wfs_url)
@@ -29,15 +30,18 @@ def fetch_and_clean_data() -> Optional[str]:
     props = [f["properties"] for f in features]
     df_raw = pd.DataFrame(props)
 
-    df_metrics = df_raw['metrics'].dropna().apply(json.loads).apply(pd.Series)
+    df_metrics = df_raw["metrics"].dropna().apply(json.loads).apply(pd.Series)
 
     # Combine plot_name with cleaned metrics
-    df_clean = pd.concat([
-        df_raw.loc[df_metrics.index, 'plot_name'].reset_index(drop=True),
-        df_metrics.reset_index(drop=True)
-    ], axis=1)
+    df_clean = pd.concat(
+        [
+            df_raw.loc[df_metrics.index, "plot_name"].reset_index(drop=True),
+            df_metrics.reset_index(drop=True),
+        ],
+        axis=1,
+    )
 
-    df_clean.rename(columns={'plot_name': 'PLOT_NAME'}, inplace=True)
+    df_clean.rename(columns={"plot_name": "PLOT_NAME"}, inplace=True)
 
     output_filename = "cleaned_intelimon_metrics.csv"
     df_clean.to_csv(output_filename, index=False)
@@ -45,27 +49,32 @@ def fetch_and_clean_data() -> Optional[str]:
 
     return output_filename
 
+
 def get_s3_client():
     return boto3.client(
         "s3",
         aws_access_key_id=Variable.get("AWS_ACCESS_KEY_ID"),
         aws_secret_access_key=Variable.get("AWS_SECRET_ACCESS_KEY"),
         endpoint_url=Variable.get("AWS_S3_ENDPOINT_URL"),
-        config=Config(signature_version="s3v4")
+        config=Config(signature_version="s3v4"),
     )
 
-def generate_presigned_put_url(bucket: str, key: str, expiration: int = 3600) -> Optional[str]:
+
+def generate_presigned_put_url(
+    bucket: str, key: str, expiration: int = 3600
+) -> Optional[str]:
     try:
         s3_client = get_s3_client()
         url = s3_client.generate_presigned_url(
             ClientMethod="put_object",
             Params={"Bucket": bucket, "Key": key},
-            ExpiresIn=expiration
+            ExpiresIn=expiration,
         )
         return url
     except Exception as e:
         print(f"Failed to generate presigned URL: {e}")
         return None
+
 
 def upload_to_s3_with_presigned_url(file_path: str, bucket: str, object_key: str):
     url = generate_presigned_put_url(bucket, object_key)
@@ -78,7 +87,7 @@ def upload_to_s3_with_presigned_url(file_path: str, bucket: str, object_key: str
             file_data = f.read()
             headers = {
                 "Content-Length": str(len(file_data)),
-                "Content-Type": "text/csv"
+                "Content-Type": "text/csv",
             }
 
             response = requests.put(url, data=file_data, headers=headers)
@@ -89,6 +98,7 @@ def upload_to_s3_with_presigned_url(file_path: str, bucket: str, object_key: str
                 print(f"Upload failed ({response.status_code}): {response.text}")
     except Exception as e:
         print(f"Error uploading to S3: {e}")
+
 
 def fetch_and_upload():
     cleaned_file_path = fetch_and_clean_data()
@@ -110,15 +120,16 @@ def fetch_and_upload():
 
     upload_to_s3_with_presigned_url(cleaned_file_path, bucket, object_key)
 
+
 def ensure_variables():
     """Ensure all required variables are set"""
     required_vars = [
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
         "AWS_S3_ENDPOINT_URL",
-        "AWS_S3_BUCKET_NAME"
+        "AWS_S3_BUCKET_NAME",
     ]
-    
+
     for var in required_vars:
         try:
             Variable.get(var)
@@ -127,23 +138,21 @@ def ensure_variables():
             return False
     return True
 
+
 # Airflow DAG definition
 with DAG(
     dag_id="sdgeapi_upload_to_s3",
     description="Fetch SDGE data and upload to S3",
     start_date=datetime(2024, 1, 1),
     schedule_interval=None,
-    catchup=False
+    catchup=False,
 ) as dag:
-
     check_vars = PythonOperator(
-        task_id="check_variables",
-        python_callable=ensure_variables
+        task_id="check_variables", python_callable=ensure_variables
     )
 
     upload_task = PythonOperator(
-        task_id="fetch_clean_upload",
-        python_callable=fetch_and_upload
+        task_id="fetch_clean_upload", python_callable=fetch_and_upload
     )
 
     check_vars >> upload_task

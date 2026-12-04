@@ -1,5 +1,16 @@
 # wildfire-kg
 
+Wildfire knowledge graph. Airflow DAGs (`dags/`) load forest and fire data into S3 and GraphDB; a LangGraph agent API (`applications/wildfire-kg-api/`, FastAPI) answers questions over the graph; a Next.js frontend sits in `applications/wildfire-kg-frontend/`. Overview and deploy steps: `README.md`.
+
+- Python: one uv workspace at the root (`pyproject.toml`, `uv.lock`, `.python-version`); the API package is a workspace member. Add API deps to `applications/wildfire-kg-api/pyproject.toml`, dev tools to the root `dev` group, then `uv lock`. Use `make bootstrap`, not the API's old pip `setup.sh`.
+- Commands: `make bootstrap`, `make format`, `make lint`, `make typecheck`, `make test`, `make verify` (lint + typecheck + test); recipes in `Makefile`. CI (`.github/workflows/ci.yml`) runs `make verify` on every PR and on pushes to `dev`.
+- `verify` needs no services, Docker or API keys: `tests/` holds offline smoke tests. A test that needs GraphDB, S3, Airflow or an LLM API is an integration test and stays out of `make test`.
+- Lint and type exceptions live in `pyproject.toml` with their reasons: notebooks skip ruff, DAGs are checked as Python 3.8 (the oldest Airflow image they deploy to), and legacy rule ignores are scoped per tree or file.
+- `requirements.txt` is the Airflow image's dependency list (docker-compose mounts it and pip-installs it), not the dev environment. DAG runtime deps go there.
+- Not in `verify` yet: the frontend (no lockfile; its Dockerfile uses npm).
+- `.gitlab-ci.yml` is the legacy GitLab build-and-deploy pipeline for Nautilus.
+- Services: `./run.sh app` or `./run.sh airflow` (docker compose). No `make dev` or `make services` yet.
+
 <!-- dev-home:standards:start -->
 <!-- Managed by dev-home sync-standards.sh. Edit repo-rules.md in dev-home, not here. -->
 

@@ -1,0 +1,59 @@
+[project]
+name = "wildfire-kg"
+version = "0.1.0"
+description = "Wildfire knowledge graph: Airflow ETL DAGs and the LangGraph API"
+requires-python = ">=3.11"
+dependencies = ["wildfire-kg-api"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+# Install the API as a plain path entry, not setuptools' import hook, so pyright and editors can resolve it.
+config-settings-package = { wildfire-kg-api = { editable_mode = "compat" } }
+
+[tool.uv.workspace]
+members = ["applications/wildfire-kg-api"]
+
+[tool.uv.sources]
+wildfire-kg-api = { workspace = true }
+
+[tool.ruff]
+# Notebooks are EDA scratch with committed outputs; reformatting their cells churns the JSON for no gain.
+extend-exclude = ["*.ipynb"]
+# DAGs run in the Airflow image, not this venv; the oldest one deployed (iac/manifests/airflow.yaml) is Python 3.8.
+per-file-target-version = { "dags/**" = "py38" }
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy code that predates linting. What these flag is safe at runtime today: catch-all excepts that log and carry
+# on, unused config reads and RDF namespaces, naive UTC datetimes, logging style, Optional[...] in 3.8 code. Fix them
+# when touching the code.
+"dags/**" = ["BLE001", "F841", "TRY002", "FA100"]
+"applications/wildfire-kg-api/**" = ["BLE001", "F841", "G201"]
+"applications/wildfire-kg-api/wildfire_kg_api/orchestration/tools/weather_tool.py" = ["DTZ003", "DTZ004", "E722"]
+# The lambda runs inside df.apply in the same loop iteration, so it sees the current plot_coord.
+"dags/graphdb_management_areas_grouped_dag.py" = ["B023"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+
+# Airflow and the DAGs' geo and LiDAR libraries are installed only in the Airflow image (requirements.txt), so their
+# imports stay unresolved here. `a >> b` is Airflow's task-ordering syntax, not an unused expression. The rest of each
+# DAG is still checked, against Python 3.8 (see per-file-target-version above).
+[[tool.pyright.executionEnvironments]]
+root = "dags"
+pythonVersion = "3.8"
+reportMissingImports = "none"
+reportMissingModuleSource = "none"
+reportUnusedExpression = "none"
+
+# Legacy API code passes LangChain values loosely: RunnableConfig is a total=False TypedDict read with [], and
+# Optional prompts and plain dicts go where LangChain wants templates and message objects.
+[[tool.pyright.executionEnvironments]]
+root = "applications/wildfire-kg-api"
+reportArgumentType = "none"
+reportTypedDictNotRequiredAccess = "none"

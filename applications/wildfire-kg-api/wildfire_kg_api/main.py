@@ -13,6 +13,7 @@ Usage:
 """
 
 import logging
+
 import click
 import uvicorn
 from dotenv import load_dotenv
@@ -33,7 +34,6 @@ def cli():
 
     This CLI provides commands to run and manage the Wildfire KG API.
     """
-    pass
 
 
 @cli.command(name="run", help="Run the API server directly (without LangGraph Studio)")
@@ -71,9 +71,11 @@ def run_server(dev, host, port):
 def launch_streamlit(port):
     """Launch the Streamlit UI for testing and development."""
     try:
-        import streamlit.web.cli as stcli
         import sys
         from pathlib import Path
+
+        # Optional dev dependency; the except below handles it missing.
+        import streamlit.web.cli as stcli  # pyright: ignore[reportMissingImports]
 
         # Find the streamlit app file in the streamlit directory
         streamlit_dir = Path(__file__).parent.parent / "tests" / "streamlit"

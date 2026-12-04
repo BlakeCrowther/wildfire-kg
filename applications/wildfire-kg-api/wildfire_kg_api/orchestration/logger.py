@@ -3,7 +3,6 @@ Centralized logging configuration for the wildfire knowledge graph API.
 """
 
 import logging
-from typing import Optional
 
 
 def setup_logger(verbose: bool = False) -> logging.Logger:
@@ -44,7 +43,7 @@ def setup_logger(verbose: bool = False) -> logging.Logger:
     return logger
 
 
-def get_logger(name: Optional[str] = None) -> logging.Logger:
+def get_logger(name: str | None = None) -> logging.Logger:
     """
     Get a logger instance with the specified name.
 

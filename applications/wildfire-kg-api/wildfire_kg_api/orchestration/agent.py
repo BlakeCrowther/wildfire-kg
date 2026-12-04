@@ -2,35 +2,32 @@
 Agent module for wildfire knowledge graph chatbot.
 """
 
-import os
-from typing import Dict, Any, List, Optional, Union
+from typing import Any
+
 from dotenv import load_dotenv
+from langchain_core.messages import (
+    AIMessage,
+    FunctionMessage,
+    HumanMessage,
+    SystemMessage,
+)
+from langchain_core.runnables.config import RunnableConfig
+from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
 from langgraph.prebuilt import create_react_agent
-from langchain_core.messages import (
-    HumanMessage,
-    AIMessage,
-    SystemMessage,
-    FunctionMessage,
-)
-from langchain_core.tools import BaseTool
-from langchain_core.runnables.config import RunnableConfig
 
-from wildfire_kg_api.orchestration.tools import (
-    query_knowledge_graph,
-    get_weather,
-    web_search,
+from wildfire_kg_api.orchestration.logger import get_logger, setup_logger
+from wildfire_kg_api.orchestration.models import (
+    AGENT_COMPATIBLE_MODELS,
+    BEST_MODEL_FALLBACK,
+    get_llm_params_for_model,
+    is_agent_compatible,
 )
 from wildfire_kg_api.orchestration.prompts import get_prompt, refresh_prompts
-from wildfire_kg_api.orchestration.logger import setup_logger, get_logger
-from wildfire_kg_api.orchestration.models import (
-    AVAILABLE_MODELS,
-    BEST_MODEL_FALLBACK,
-    is_openai_model,
-    get_default_temperature,
-    is_agent_compatible,
-    get_llm_params_for_model,
-    AGENT_COMPATIBLE_MODELS,
+from wildfire_kg_api.orchestration.tools import (
+    get_weather,
+    query_knowledge_graph,
+    web_search,
 )
 
 # Load environment variables
@@ -44,10 +41,8 @@ logger = get_logger("agent")
 class ModelCompatibilityError(Exception):
     """Exception raised when a model is not compatible with the agent pattern."""
 
-    pass
 
-
-def get_all_tools() -> List[BaseTool]:
+def get_all_tools() -> list[BaseTool]:
     """
     Get all available tools.
     Returns a list of tool functions decorated with @tool.
@@ -59,7 +54,7 @@ def get_all_tools() -> List[BaseTool]:
     ]
 
 
-def create_wildfire_react_agent(config: Optional[RunnableConfig] = None) -> Any:
+def create_wildfire_react_agent(config: RunnableConfig | None = None) -> Any:
     """
     Create a ReAct agent for the wildfire knowledge graph.
 
@@ -118,7 +113,7 @@ def create_wildfire_react_agent(config: Optional[RunnableConfig] = None) -> Any:
             },
         )
     else:
-        logger.info(f"Creating graph with provided config.")
+        logger.info("Creating graph with provided config.")
 
     logger.info(f"Graph config: {config}")
 
@@ -171,7 +166,8 @@ def create_wildfire_react_agent(config: Optional[RunnableConfig] = None) -> Any:
     try:
         # Force refresh of prompts to ensure they're loaded
         refresh_prompts()
-        agent_prompt = get_prompt("agents.agent_prompt").template
+        prompt = get_prompt("agents.agent_prompt")
+        agent_prompt = prompt.template if prompt is not None else None
         if agent_prompt is None:
             error_msg = "Failed to load agent prompt template. Please check that the prompt file exists and is correctly formatted."
             logger.error(error_msg)
@@ -182,18 +178,17 @@ def create_wildfire_react_agent(config: Optional[RunnableConfig] = None) -> Any:
         # Create and return the ReAct agent
         return create_react_agent(llm, tools, prompt=agent_prompt)
     except Exception as e:
-        error_msg = f"Error initializing agent prompts: {str(e)}"
+        error_msg = f"Error initializing agent prompts: {e!s}"
         logger.error(error_msg)
         raise RuntimeError(error_msg) from e
 
 
 def process_message(
     user_message: str,
-    message_history: Optional[
-        List[Union[HumanMessage, AIMessage, SystemMessage, FunctionMessage]]
-    ] = None,
-    config: Optional[RunnableConfig] = None,
-) -> Dict[str, Any]:
+    message_history: list[HumanMessage | AIMessage | SystemMessage | FunctionMessage]
+    | None = None,
+    config: RunnableConfig | None = None,
+) -> dict[str, Any]:
     """
     Process a user message through the ReAct agent.
 

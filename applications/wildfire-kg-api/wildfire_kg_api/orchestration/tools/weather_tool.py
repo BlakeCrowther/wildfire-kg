@@ -2,17 +2,18 @@
 Weather tool using LangChain's tool decorator.
 """
 
+import json
 import os
+import re
+import urllib.parse
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import dateparser
 import requests
-from datetime import datetime, timedelta, timezone
-from typing import Dict, Any, Tuple, Optional
-from dotenv import load_dotenv
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
-import json
-import re
-import dateparser
-import urllib.parse
+
 from wildfire_kg_api.orchestration.logger import get_logger
 
 # Initialize logger
@@ -92,7 +93,7 @@ class WeatherInput(BaseModel):
     )
 
 
-def geocode_location(location: str) -> Optional[dict]:
+def geocode_location(location: str) -> dict | None:
     """Use OpenWeatherMap geocoding API to resolve a location string to lat/lon and city id. Try fallbacks for US cities."""
     attempts = [location]
     # If location ends with ', XX' where XX is a US state abbreviation, try fallbacks
@@ -126,7 +127,7 @@ def geocode_location(location: str) -> Optional[dict]:
     return None
 
 
-def _sanitize_params_for_logging(params: Dict[str, Any]) -> Dict[str, Any]:
+def _sanitize_params_for_logging(params: dict[str, Any]) -> dict[str, Any]:
     """Create a sanitized copy of params for logging that masks sensitive information."""
     sanitized = params.copy()
     if "appid" in sanitized:
@@ -142,20 +143,21 @@ def _sanitize_params_for_logging(params: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _log_api_call(
-    base_url: str, params: Dict[str, Any], response: requests.Response
+    base_url: str, params: dict[str, Any], response: requests.Response
 ) -> None:
     """Log API call details and response."""
     sanitized_params = _sanitize_params_for_logging(params)
-    print(f"\n{'='*50}\nAPI Call Details:", flush=True)
+    print(f"\n{'=' * 50}\nAPI Call Details:", flush=True)
     print(f"Endpoint: {base_url}", flush=True)
     print(f"Parameters: {json.dumps(sanitized_params, indent=2)}", flush=True)
     print(f"Status Code: {response.status_code}", flush=True)
     try:
         print(
-            f"Response: {json.dumps(response.json(), indent=2)}\n{'='*50}\n", flush=True
+            f"Response: {json.dumps(response.json(), indent=2)}\n{'=' * 50}\n",
+            flush=True,
         )
     except:
-        print(f"Response: {response.text}\n{'='*50}\n", flush=True)
+        print(f"Response: {response.text}\n{'=' * 50}\n", flush=True)
 
 
 def _call_weather_api(endpoint, params, query_type, city_label):
@@ -251,10 +253,10 @@ def get_weather(query: str) -> str:
     Parameters:
         query: The full user query including location and date
     """
-    logger.info(f"\n{'='*50}\nProcessing weather query: {query}")
+    logger.info(f"\n{'=' * 50}\nProcessing weather query: {query}")
     try:
         today = datetime.utcnow().replace(
-            hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc
+            hour=0, minute=0, second=0, microsecond=0, tzinfo=UTC
         )
         logger.info(f"DEBUG: Current UTC date: {today.strftime('%Y-%m-%d')}")
 
@@ -288,7 +290,7 @@ def get_weather(query: str) -> str:
         is_forecast = date and date.date() > today_date
         is_current = not date or date.date() == today_date
 
-        logger.info(f"Query Analysis:")
+        logger.info("Query Analysis:")
         logger.info(f"- Date: {date}")
         logger.info(f"- Location: {location}")
         logger.info(
@@ -354,12 +356,12 @@ def get_weather(query: str) -> str:
             return f"No current weather data available for {city_label}."
         return _format_weather_data(data, city_label, date)
     except Exception as e:
-        logger.error(f"Error in weather query: {str(e)}", exc_info=True)
-        return f"Weather information for {query} is unavailable. Error: {str(e)}"
+        logger.error(f"Error in weather query: {e!s}", exc_info=True)
+        return f"Weather information for {query} is unavailable. Error: {e!s}"
 
 
 def _format_weather_data(
-    data: Dict[str, Any], requested_location: str, date: Optional[datetime] = None
+    data: dict[str, Any], requested_location: str, date: datetime | None = None
 ) -> str:
     """Format weather data into a human-readable string."""
     try:
@@ -407,7 +409,7 @@ def _format_weather_data(
         )
         return response
     except Exception as e:
-        logger.error(f"Error formatting weather data: {str(e)}", exc_info=True)
+        logger.error(f"Error formatting weather data: {e!s}", exc_info=True)
         return f"Weather information for {requested_location}: {json.dumps(data, indent=2)[:200]}..."
 
 
@@ -439,7 +441,7 @@ def _format_historical_weather_data(data, city, date):
     )
 
 
-def _get_mock_weather_data(location: str) -> Dict[str, Any]:
+def _get_mock_weather_data(location: str) -> dict[str, Any]:
     """Return mock weather data for testing or when API is unavailable."""
     return {
         "name": location,
@@ -469,7 +471,7 @@ def _get_mock_weather_data(location: str) -> Dict[str, Any]:
 def extract_date_from_query(query):
     query_lower = query.lower()
     base_today = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc
+        hour=0, minute=0, second=0, microsecond=0, tzinfo=UTC
     )
 
     def log(msg):
@@ -642,7 +644,7 @@ def _format_forecast_weather_data(data, city, date):
     )
 
 
-def _get_city_id(city: str) -> Optional[str]:
+def _get_city_id(city: str) -> str | None:
     # Try to resolve city name to city ID using /weather endpoint
     city_variants = [city.strip()]
     if "," in city:

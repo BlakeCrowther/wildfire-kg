@@ -2,8 +2,8 @@
 Configuration for available LLM models.
 """
 
-from typing import Dict, Optional, Any
 import os
+from typing import Any
 
 # Dictionary of all available models with their configurations
 MODEL_CONFIGS = {
@@ -96,7 +96,7 @@ def is_openai_model(model_name: str) -> bool:
     return MODEL_CONFIGS.get(model_name, {}).get("provider", "litellm") == "openai"
 
 
-def get_default_temperature(model_name: str) -> Optional[float]:
+def get_default_temperature(model_name: str) -> float | None:
     """
     Get the default temperature for a given model.
 
@@ -125,9 +125,9 @@ def is_agent_compatible(model_name: str) -> bool:
 
 def get_llm_params_for_model(
     model_name: str,
-    temperature_override: Optional[float] = None,
+    temperature_override: float | None = None,
     **additional_kwargs: Any,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Constructs the language model parameters dictionary for a given model.
 
@@ -156,11 +156,11 @@ def get_llm_params_for_model(
             f"to ensure correct provider and settings are used."
         )
 
-    params: Dict[str, Any] = {"model": model_name}
+    params: dict[str, Any] = {"model": model_name}
     params.update(additional_kwargs)
 
     # Determine the temperature
-    effective_temperature: Optional[float] = None
+    effective_temperature: float | None = None
     model_default_temp = model_config.get("default_temperature")
 
     if temperature_override is not None:

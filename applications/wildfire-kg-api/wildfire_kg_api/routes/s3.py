@@ -1,10 +1,10 @@
-from fastapi import APIRouter, HTTPException, Query, UploadFile, File
-from pydantic import BaseModel
-from typing import List, Optional
-import boto3
-import os
 import logging
+import os
+
+import boto3
 from botocore.exceptions import ClientError
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
 # Set up logging
 logging.basicConfig(level=logging.DEBUG)
@@ -22,11 +22,12 @@ router = APIRouter(
 
 # TODO: FIX RUNNING WITH ENV VARIABLES IN DOCKER
 s3_client = boto3.client(
-            "s3",
-            aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-            aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
-            endpoint_url=os.getenv("AWS_S3_ENDPOINT_URL"),
-        )
+    "s3",
+    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+    aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
+    endpoint_url=os.getenv("AWS_S3_ENDPOINT_URL"),
+)
+
 
 class BucketInfo(BaseModel):
     name: str
@@ -34,21 +35,21 @@ class BucketInfo(BaseModel):
 
 
 class BucketListResponse(BaseModel):
-    buckets: List[BucketInfo]
+    buckets: list[BucketInfo]
 
 
 class S3Object(BaseModel):
     name: str
     path: str
     type: str  # 'folder' or 'file'
-    size: Optional[int]
-    modified: Optional[str]
+    size: int | None
+    modified: str | None
 
 
 class S3ListResponse(BaseModel):
-    objects: List[S3Object]
+    objects: list[S3Object]
     prefix: str
-    parent_prefix: Optional[str]
+    parent_prefix: str | None
 
 
 class GeneratePresignedUrlRequest(BaseModel):
@@ -71,7 +72,7 @@ async def list_buckets():
         return BucketListResponse(buckets=buckets)
 
     except Exception as e:
-        logger.error(f"Error listing buckets: {str(e)}")
+        logger.error(f"Error listing buckets: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -132,7 +133,7 @@ async def list_objects(bucket_name: str, prefix: str = Query(default="")):
         )
 
     except Exception as e:
-        logger.error(f"Error listing objects: {str(e)}")
+        logger.error(f"Error listing objects: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -150,7 +151,7 @@ async def create_folder(bucket_name: str, prefix: str = Query(...)):
         return {"message": "Folder created successfully", "path": prefix}
 
     except Exception as e:
-        logger.error(f"Error creating folder: {str(e)}")
+        logger.error(f"Error creating folder: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -175,7 +176,7 @@ async def delete_folder(bucket_name: str, prefix: str = Query(...)):
         }
 
     except Exception as e:
-        logger.error(f"Error deleting folder: {str(e)}")
+        logger.error(f"Error deleting folder: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -206,7 +207,7 @@ async def generate_presigned_url(
         }
 
     except ClientError as e:
-        logger.error(f"Error generating presigned URL: {str(e)}")
+        logger.error(f"Error generating presigned URL: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -216,17 +217,14 @@ async def get_download_url(bucket_name: str, file_key: str = Query(...)):
     try:
         # Generate the presigned URL for downloading
         presigned_url = s3_client.generate_presigned_url(
-            ClientMethod='get_object',
-            Params={
-                'Bucket': bucket_name,
-                'Key': file_key
-            },
-            ExpiresIn=3600  # URL expires in 1 hour
+            ClientMethod="get_object",
+            Params={"Bucket": bucket_name, "Key": file_key},
+            ExpiresIn=3600,  # URL expires in 1 hour
         )
-        
+
         logger.debug(f"Generated download URL for {file_key}")
         return {"download_url": presigned_url}
 
     except ClientError as e:
-        logger.error(f"Error generating download URL: {str(e)}")
+        logger.error(f"Error generating download URL: {e!s}")
         raise HTTPException(status_code=500, detail=str(e))

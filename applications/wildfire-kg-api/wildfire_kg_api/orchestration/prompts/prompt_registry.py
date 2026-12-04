@@ -2,11 +2,11 @@
 Prompt registry - a central place for accessing prompts.
 """
 
-from typing import Dict, Any, Optional
 from pathlib import Path
-import yaml
 
+import yaml
 from langchain.prompts import ChatPromptTemplate, PromptTemplate
+
 from wildfire_kg_api.orchestration.logger import get_logger
 
 # Initialize logger
@@ -26,13 +26,13 @@ class PromptRegistry:
 
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super(PromptRegistry, cls).__new__(cls)
+            cls._instance = super().__new__(cls)
             cls._instance._initialize()
         return cls._instance
 
     def _initialize(self):
         """Initialize the registry by loading prompts from files."""
-        self._prompts: Dict[str, PromptTemplate] = {}
+        self._prompts: dict[str, PromptTemplate] = {}
 
         # Get the absolute path to the prompts directory - this will work whether installed or in development
         self._prompts_dir = Path(__file__).parent.resolve()
@@ -41,7 +41,9 @@ class PromptRegistry:
         )
         self.refresh()
 
-    def _create_prompt_from_yaml(self, file_path: str) -> PromptTemplate:
+    def _create_prompt_from_yaml(
+        self, file_path: str
+    ) -> PromptTemplate | ChatPromptTemplate | None:
         """Create a prompt template from a YAML file."""
         try:
             logger.debug(f"Loading prompt from file: {file_path}")
@@ -99,13 +101,14 @@ class PromptRegistry:
         # Find all YAML files in the prompts directory and subdirectories
         for file_path in yaml_files:
             try:
-                # Skip hidden files and directories
-                if any(part.startswith(".") for part in file_path.parts):
+                rel_path = file_path.relative_to(prompt_dir)
+
+                # Skip hidden files and directories below the prompts dir only, so a checkout under a dot-directory
+                # (e.g. .claude/worktrees/) still loads its prompts.
+                if any(part.startswith(".") for part in rel_path.parts):
                     logger.debug(f"Skipping hidden file/directory: {file_path}")
                     continue
 
-                # Get the relative path from prompts directory
-                rel_path = file_path.relative_to(prompt_dir)
                 parts = list(rel_path.parts)
 
                 # Skip the file itself to get directory structure
@@ -143,7 +146,7 @@ class PromptRegistry:
                 f"Successfully loaded {len(self._prompts)} prompts: {list(self._prompts.keys())}"
             )
 
-    def get(self, name: str) -> Optional[PromptTemplate]:
+    def get(self, name: str) -> PromptTemplate | None:
         """
         Get a prompt by name.
 
@@ -160,7 +163,7 @@ class PromptRegistry:
             )  # Enhanced logging
         return prompt
 
-    def list(self, category: Optional[str] = None) -> Dict[str, PromptTemplate]:
+    def list(self, category: str | None = None) -> dict[str, PromptTemplate]:
         """
         List all available prompts, optionally filtered by category.
 

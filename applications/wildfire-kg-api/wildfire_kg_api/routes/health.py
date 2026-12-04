@@ -2,11 +2,12 @@
 Health check routes for monitoring API status.
 """
 
-from fastapi import APIRouter, Depends
-from datetime import datetime
 import os
-import sys
 import platform
+import sys
+from datetime import datetime
+
+from fastapi import APIRouter
 
 # Create a router for health check endpoints
 router = APIRouter(
@@ -47,7 +48,7 @@ async def health_check():
                 s3_client.list_buckets()
                 checks["aws_s3"] = "connected"
             except ClientError as e:
-                checks["aws_s3"] = f"error: {str(e)}"
+                checks["aws_s3"] = f"error: {e!s}"
                 status = "degraded"
         else:
             checks["aws_s3"] = "not configured"
@@ -66,7 +67,7 @@ async def health_check():
                 openai.models.list()
                 checks["openai"] = "connected"
             except Exception as e:
-                checks["openai"] = f"error: {str(e)}"
+                checks["openai"] = f"error: {e!s}"
                 status = "degraded"
         except ImportError:
             checks["openai"] = "openai package not installed"
@@ -93,7 +94,7 @@ async def health_check():
         else:
             checks["memory"]["status"] = "ok"
     except Exception as e:
-        checks["memory"] = f"error: {str(e)}"
+        checks["memory"] = f"error: {e!s}"
 
     # Get API version - using environment variable or fixed value
     # to avoid circular imports with app

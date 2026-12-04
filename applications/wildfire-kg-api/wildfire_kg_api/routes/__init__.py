@@ -7,7 +7,6 @@ This module automatically imports and registers all routers defined in the route
 import importlib
 import os
 import pkgutil
-from typing import Dict
 
 from fastapi import APIRouter, FastAPI
 
@@ -25,7 +24,7 @@ ROUTE_CONFIG = {
 }
 
 
-def get_all_routers() -> Dict[str, APIRouter]:
+def get_all_routers() -> dict[str, APIRouter]:
     """
     Dynamically discover and load all router modules in the routes directory.
 
@@ -78,5 +77,7 @@ def register_routers(app: FastAPI) -> None:
 
 # For backwards compatibility - expose the routers directly
 # These will be deprecated in the future
-from wildfire_kg_api.routes.s3 import router as s3_router
 from wildfire_kg_api.routes.health import router as health_router
+from wildfire_kg_api.routes.s3 import router as s3_router
+
+__all__ = ["get_all_routers", "health_router", "register_routers", "s3_router"]

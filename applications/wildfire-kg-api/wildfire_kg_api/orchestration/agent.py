@@ -166,7 +166,8 @@ def create_wildfire_react_agent(config: RunnableConfig | None = None) -> Any:
     try:
         # Force refresh of prompts to ensure they're loaded
         refresh_prompts()
-        agent_prompt = get_prompt("agents.agent_prompt").template
+        prompt = get_prompt("agents.agent_prompt")
+        agent_prompt = prompt.template if prompt is not None else None
         if agent_prompt is None:
             error_msg = "Failed to load agent prompt template. Please check that the prompt file exists and is correctly formatted."
             logger.error(error_msg)

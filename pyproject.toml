@@ -62,3 +62,6 @@ reportAttributeAccessIssue = "none"
 reportOptionalMemberAccess = "none"
 reportReturnType = "none"
 reportTypedDictNotRequiredAccess = "none"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

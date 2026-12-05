@@ -19,15 +19,15 @@ dependencies = [
     "pydantic==2.10.6",
     
     # LangChain Core and Integrations
-    "langchain==0.3.25",
-    "langchain-community==0.3.18",
+    "langchain==0.3.30",
+    "langchain-community==0.3.27",
     "langchain-openai==0.3.7",
-    "langchain-core==0.3.59",
+    "langchain-core==0.3.85",
     "langchain-tavily==0.1.6",
     
     # LangGraph
     "langgraph==0.3.27",
-    "langsmith==0.3.11",
+    "langsmith==0.3.45",
     
     # Utilities
     "python-dotenv==1.0.1",
